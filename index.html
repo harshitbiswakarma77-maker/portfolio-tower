@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Portfolio Tower.io</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Press+Start+2P&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            user-select: none;
+            touch-action: none; /* Prevent browser scrolling on mobile */
+        }
+
+        /* --- NEW COOL BACKGROUNDS --- */
+        #bg-layer {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 100%, #1e293b 0%, #0f172a 60%, #020617 100%);
+            z-index: 0;
+        }
+
+        #bg-grid {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(59, 130, 246, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.05) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 0;
+            /* Mask to make grid fade out at top */
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 40%);
+            mask-image: linear-gradient(to bottom, transparent 0%, black 40%);
+            pointer-events: none;
+        }
+
+        /* Scrolling Ticker Animation */
+        .ticker-wrap {
+            position: absolute;
+            top: 15%;
+            left: -10%;
+            width: 120%;
+            overflow: hidden;
+            height: 4rem;
+            z-index: 0;
+            opacity: 0.05;
+            pointer-events: none;
+            transform: rotate(-5deg);
+        }
+
+        .ticker {
+            display: flex;
+            white-space: nowrap;
+            animation: ticker 40s linear infinite;
+        }
+
+        .ticker-item {
+            flex-shrink: 0;
+            padding: 0 2rem;
+            font-size: 4rem;
+            font-weight: 900;
+            color: white;
+            font-family: 'Inter', sans-serif;
+        }
+
+        @keyframes ticker {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        #game-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: crosshair;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none; /* Let clicks pass to canvas where needed */
+        }
+
+        .pointer-events-auto {
+            pointer-events: auto;
+        }
+
+        /* Voxel Title Effect */
+        .voxel-text {
+            font-family: 'Press Start 2P', cursive;
+            text-shadow: 4px 4px 0px #2563eb;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        /* Tutorial Highlight */
+        .tutorial-highlight {
+            border-color: #fbbf24 !important; /* Amber-400 */
+            box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.5) !important;
+            z-index: 60 !important;
+            position: relative;
+        }
+
+        .asset-card {
+            transition: all 0.2s ease;
+        }
+        .asset-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255,255,255,0.5);
+        }
+        .asset-card.active {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        /* Custom Scrollbar for Asset Bar */
+        .hide-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animations */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .pulse-glow {
+            animation: pulse-glow 2s infinite;
+        }
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        /* Floating Text Animation */
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+        .floating-text {
+            position: absolute;
+            color: #4ade80;
+            font-weight: bold;
+            font-size: 1.2rem;
+            pointer-events: none;
+            animation: floatUp 1.5s ease-out forwards;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .floating-text.expense { color: #f87171; }
+        
+        .market-bull { color: #4ade80; }
+        .market-bear { color: #f87171; }
+        .market-neutral { color: #94a3b8; }
+
+    </style>
+</head>
+<body>
+
+    <!-- BACKGROUND LAYERS -->
+    <div id="bg-layer"></div>
+    <div id="bg-grid"></div>
+    <div class="ticker-wrap">
+        <div class="ticker">
+            <div class="ticker-item">BULL +2.4%</div>
+            <div class="ticker-item">TWR +105.2</div>
+            <div class="ticker-item">BEAR -0.8%</div>
+            <div class="ticker-item">HODL</div>
+            <div class="ticker-item">RISK -1.2%</div>
+            <div class="ticker-item">YIELD +5.0%</div>
+            <!-- Duplicate for infinite loop -->
+            <div class="ticker-item">BULL +2.4%</div>
+            <div class="ticker-item">TWR +105.2</div>
+            <div class="ticker-item">BEAR -0.8%</div>
+            <div class="ticker-item">HODL</div>
+            <div class="ticker-item">RISK -1.2%</div>
+            <div class="ticker-item">YIELD +5.0%</div>
+        </div>
+    </div>
+
+    <!-- 3D Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Floating Text Container -->
+    <div id="floating-text-container" class="absolute inset-0 pointer-events-none z-20 overflow-hidden"></div>
+
+    <!-- UI Layer -->
+    <div id="ui-layer" class="flex flex-col justify-between p-4">
+
+        <!-- HEADER / TOP UI -->
+        <div id="game-header" class="hidden flex justify-between items-start pointer-events-auto w-full max-w-6xl mx-auto">
+            <!-- Balance & Market Status -->
+            <div id="balance-panel" class="glass-panel rounded-xl p-4 text-white min-w-[240px]">
+                <div class="flex justify-between items-center mb-1">
+                    <div class="text-xs text-slate-400 uppercase tracking-wider">Balance</div>
+                    <div class="text-[10px] text-blue-400 animate-pulse" id="dividend-timer">Next Div: 10s</div>
+                </div>
+                <div class="text-2xl font-bold text-green-400 mb-1">$<span id="score-display">10,000</span></div>
+                
+                <!-- Market Trend Indicator -->
+                <div class="flex items-center gap-2 text-xs border-t border-white/10 pt-2 mt-1">
+                    <span class="text-slate-400">Market:</span>
+                    <span id="market-trend" class="font-bold market-neutral uppercase">Neutral</span>
+                    <span id="market-trend-icon"><i class="fas fa-minus"></i></span>
+                </div>
+            </div>
+            
+            <div class="flex gap-2">
+                <button id="fullscreen-btn" class="glass-panel p-3 rounded-full hover:bg-white/10 transition text-white" title="Toggle Fullscreen">
+                    <i class="fas fa-expand"></i>
+                </button>
+                <button id="camera-reset-btn" class="glass-panel p-3 rounded-full hover:bg-white/10 transition text-white" title="Reset Camera">
+                    <i class="fas fa-video"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- LEFT SIDEBAR (Stats) -->
+        <div id="stats-panel" class="hidden absolute left-4 top-24 bottom-32 w-64 glass-panel rounded-xl p-4 text-white flex-col gap-4 pointer-events-auto transition-all duration-300 transform -translate-x-full md:translate-x-0 md:flex">
+            <h3 class="font-bold border-b border-white/10 pb-2">Portfolio Stats</h3>
+            
+            <div>
+                <div class="text-xs text-slate-400 mb-1">Total Assets</div>
+                <div class="text-xl font-mono" id="stat-count">0</div>
+            </div>
+
+            <div>
+                <div class="text-xs text-slate-400 mb-1">Current Height</div>
+                <div class="text-xl font-mono" id="stat-height">0m</div>
+            </div>
+
+            <div>
+                <div class="text-xs text-slate-400 mb-1">Risk Level</div>
+                <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+                    <div id="risk-bar" class="h-full bg-red-500 w-0 transition-all duration-500"></div>
+                </div>
+                <div class="text-right text-xs mt-1" id="risk-text">Safe</div>
+            </div>
+
+            <div class="mt-auto p-3 bg-white/5 rounded-lg border border-white/5">
+                <div class="text-xs text-yellow-400 mb-1"><i class="fas fa-lightbulb mr-1"></i> Tip</div>
+                <p id="tip-text" class="text-xs text-slate-300 leading-relaxed">Wide blocks (Bonds) provide a stable base for risky towers.</p>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR (Diversification) -->
+        <div id="div-panel" class="hidden absolute right-4 top-24 bottom-32 w-16 glass-panel rounded-xl flex-col items-center py-4 pointer-events-auto md:flex">
+            <div class="text-[10px] text-slate-400 rotate-180" style="writing-mode: vertical-rl;">DIVERSIFICATION</div>
+            <div class="flex-1 w-2 bg-slate-700 rounded-full my-4 relative overflow-hidden">
+                <div id="diversity-fill" class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-blue-500 to-purple-500 transition-all duration-500" style="height: 0%"></div>
+            </div>
+            <div class="text-xs font-bold text-white" id="diversity-score">0%</div>
+        </div>
+
+        <!-- BOTTOM BAR (Assets & Tools) -->
+        <div id="game-controls" class="hidden absolute bottom-4 left-0 right-0 flex flex-col items-center gap-4 pointer-events-auto">
+            
+            <!-- Context Action Buttons -->
+            <div class="flex gap-4 items-center">
+                <!-- Place Button (Also triggered by double tap now) -->
+                <button id="place-btn" class="pulse-glow bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-8 rounded-full text-base shadow-lg transform transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-transparent">
+                    PLACE ASSET
+                </button>
+                
+                <!-- Sell Mode Button -->
+                <button id="sell-mode-btn" class="bg-slate-700 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-full text-base shadow-lg transform transition active:scale-95 border-2 border-white/10" title="Sell Assets for Profit">
+                    <span id="sell-btn-text"><i class="fas fa-dollar-sign mr-2"></i> SELL</span>
+                </button>
+            </div>
+
+            <!-- Right-Click hint -->
+            <div class="text-white/50 text-xs mb-2 hidden md:block" id="control-hint">Double Tap to Place | Right-Click to Sell</div>
+
+            <!-- Asset Carousel -->
+            <div class="w-full max-w-4xl px-4 transition-opacity duration-300" id="asset-drawer">
+                <div class="glass-panel rounded-2xl p-2 flex gap-3 overflow-x-auto hide-scroll" id="asset-container">
+                    <!-- Assets injected via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- HOME SCREEN -->
+        <div id="home-screen" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/80 backdrop-blur-sm z-50 pointer-events-auto text-center p-6">
+            <h1 class="voxel-text text-5xl md:text-7xl text-white mb-2 animate-float">PORTFOLIO<br>TOWER.IO</h1>
+            <p class="text-slate-300 mb-8 max-w-md text-lg">Build wealth, balance risk, and don't let the market crash your tower.</p>
+            
+            <div class="flex gap-4">
+                <button id="start-game-btn" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-8 rounded-lg shadow-lg transform transition hover:scale-105">
+                    START GAME
+                </button>
+                <button id="show-tutorial-btn" class="glass-panel hover:bg-white/10 text-white font-bold py-4 px-8 rounded-lg transition">
+                    TUTORIAL
+                </button>
+            </div>
+        </div>
+
+        <!-- TUTORIAL OVERLAY (Improved) -->
+        <div id="tutorial-screen" class="hidden absolute inset-0 bg-slate-900/95 z-50 pointer-events-auto flex flex-col items-center justify-center p-6 text-white">
+            <div class="max-w-2xl w-full glass-panel p-8 rounded-2xl relative">
+                <button id="skip-tutorial-btn" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+
+                <!-- Step 1 -->
+                <div class="tutorial-step" data-step="1">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="bg-blue-600 p-3 rounded-lg"><i class="fas fa-cubes text-2xl"></i></div>
+                        <h2 class="text-2xl font-bold">The Goal</h2>
+                    </div>
+                    <p class="text-slate-300 mb-6 leading-relaxed">
+                        Your goal is to build the highest value Portfolio Tower. Each block represents a financial asset. Stack them as high as you can without the tower collapsing.
+                    </p>
+                    <div class="bg-slate-800 p-4 rounded-lg mb-6 flex gap-4 text-sm text-slate-400">
+                        <div><i class="fas fa-arrow-up text-green-400"></i> Higher Tower = More Value</div>
+                        <div><i class="fas fa-exclamation-triangle text-red-400"></i> Collapse = Game Over</div>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="tutorial-step hidden" data-step="2">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="bg-green-600 p-3 rounded-lg"><i class="fas fa-hand-holding-usd text-2xl"></i></div>
+                        <h2 class="text-2xl font-bold">Dividends & Market Cycles</h2>
+                    </div>
+                    <p class="text-slate-300 mb-6 leading-relaxed">
+                        You earn <strong>Dividends</strong> every 10 seconds. Watch the <strong>Market Trend</strong>!
+                    </p>
+                    <ul class="space-y-3 mb-6 text-slate-300 text-sm">
+                        <li class="flex items-center gap-2"><span class="text-green-400 font-bold">BULL MARKET:</span> Dividends Doubled (2x) <i class="fas fa-arrow-up text-green-400"></i></li>
+                        <li class="flex items-center gap-2"><span class="text-red-400 font-bold">BEAR MARKET:</span> Dividends Halved (0.5x) <i class="fas fa-arrow-down text-red-400"></i></li>
+                        <li class="text-xs text-slate-400 mt-2">Check the balance panel to see the current trend.</li>
+                    </ul>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="tutorial-step hidden" data-step="3">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="bg-red-600 p-3 rounded-lg"><i class="fas fa-dollar-sign text-2xl"></i></div>
+                        <h2 class="text-2xl font-bold">Selling & Controls</h2>
+                    </div>
+                    <p class="text-slate-300 mb-6 leading-relaxed">
+                        <strong>New Controls:</strong> Double Tap screen to BUY/PLACE asset and enter Fullscreen.
+                    </p>
+                    <div class="bg-slate-800 p-4 rounded-lg mb-6 text-sm">
+                        <p class="mb-2"><span class="text-blue-400 font-bold">BUILD:</span> Drag to aim, Double Tap to Drop.</p>
+                        <p class="mb-2"><span class="text-red-400 font-bold">SELL:</span> Right-Click blocks (Desktop) or toggle Sell Mode (Mobile).</p>
+                    </div>
+                </div>
+
+                <div class="flex justify-between mt-4 pt-4 border-t border-white/10">
+                    <button id="prev-tut-btn" class="px-4 py-2 text-slate-400 hover:text-white disabled:opacity-30">Back</button>
+                    <div class="flex gap-2 items-center">
+                        <div class="h-2 w-2 rounded-full bg-blue-500 step-dot"></div>
+                        <div class="h-2 w-2 rounded-full bg-slate-600 step-dot"></div>
+                        <div class="h-2 w-2 rounded-full bg-slate-600 step-dot"></div>
+                    </div>
+                    <button id="next-tut-btn" class="bg-blue-600 hover:bg-blue-500 px-6 py-2 rounded-lg font-bold">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME OVER SCREEN -->
+        <div id="results-screen" class="hidden absolute inset-0 bg-slate-900/90 backdrop-blur-md z-50 pointer-events-auto flex flex-col items-center justify-center p-6 text-center">
+            <h2 class="text-4xl md:text-6xl font-bold text-white mb-2">MARKET CRASH!</h2>
+            <p class="text-slate-400 mb-8">Your portfolio became too unstable.</p>
+            
+            <div class="grid grid-cols-2 gap-4 w-full max-w-md mb-8">
+                <div class="glass-panel p-4 rounded-xl text-center">
+                    <div class="text-xs text-slate-400 uppercase">Final Value</div>
+                    <div class="text-2xl font-bold text-green-400" id="final-score">$0</div>
+                </div>
+                <div class="glass-panel p-4 rounded-xl text-center">
+                    <div class="text-xs text-slate-400 uppercase">Blocks</div>
+                    <div class="text-2xl font-bold text-blue-400" id="final-blocks">0</div>
+                </div>
+                <div class="glass-panel p-4 rounded-xl text-center">
+                    <div class="text-xs text-slate-400 uppercase">Height</div>
+                    <div class="text-2xl font-bold text-purple-400" id="final-height">0m</div>
+                </div>
+                <div class="glass-panel p-4 rounded-xl text-center">
+                    <div class="text-xs text-slate-400 uppercase">Diversity</div>
+                    <div class="text-2xl font-bold text-yellow-400" id="final-diversity">0%</div>
+                </div>
+            </div>
+
+            <button id="restart-btn" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-12 rounded-full shadow-lg transform transition hover:scale-105">
+                PLAY AGAIN
+            </button>
+        </div>
+
+    </div>
+
+    <!-- SCRIPTS -->
+    <script type="module">
+        import * as THREE from 'https://esm.sh/three@0.154.0';
+        import * as CANNON from 'https://esm.sh/cannon-es@0.20.0';
+
+        // --- GAME CONFIG & STATE ---
+        const ASSETS = [
+            { id: 'bonds', name: 'Gov Bonds', type: 'safe', price: 500, color: '#10b981', size: [2.5, 0.6, 2.5], volatility: 'Low', desc: 'Wide & Stable base.' },
+            { id: 'realestate', name: 'Real Estate', type: 'safe', price: 1500, color: '#f97316', size: [2.0, 1.2, 2.0], volatility: 'Low', desc: 'Heavy and solid.' },
+            { id: 'etf', name: 'Index ETF', type: 'medium', price: 1000, color: '#3b82f6', size: [1.5, 1.5, 1.5], volatility: 'Med', desc: 'Balanced growth.' },
+            { id: 'stocks', name: 'Tech Stock', type: 'high', price: 2000, color: '#8b5cf6', size: [1.2, 2.0, 1.2], volatility: 'High', desc: 'Tall but rewarding.' },
+            { id: 'crypto', name: 'Crypto', type: 'extreme', price: 3000, color: '#ec4899', size: [0.8, 2.5, 0.8], volatility: 'Extreme', desc: 'Very unstable.' }
+        ];
+
+        let state = {
+            balance: 10000,
+            placedBlocks: [],
+            currentAssetIdx: 2,
+            isPlaying: false,
+            isGameOver: false,
+            towerHeight: 0,
+            mode: 'build', // 'build' or 'sell'
+            dividendTimer: 10,
+            marketTrend: 'neutral', // neutral, bull, bear
+            marketTimer: 20,
+            tutorialStep: 1,
+            hoveredBlockId: null // For sell mode highlighting
+        };
+
+        // --- PHYSICS & THREEJS SETUP ---
+        let scene, camera, renderer;
+        let world;
+        let ghostBlock; 
+        const timeStep = 1 / 60;
+        let lastCallTime;
+        let physicsBodies = [];
+        let meshes = [];
+        let raycaster;
+
+        // Interaction
+        let mouse = new THREE.Vector2();
+        let dividendInterval;
+        let marketInterval;
+        let lastTapTime = 0; 
+        
+        const canvas = document.querySelector('#game-canvas');
+        
+        // --- INITIALIZATION ---
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = null; 
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(15, 15, 15);
+            camera.lookAt(0, 5, 0);
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(10, 20, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            scene.add(dirLight);
+
+            world = new CANNON.World();
+            world.gravity.set(0, -9.82, 0);
+            world.broadphase = new CANNON.NaiveBroadphase();
+            world.solver.iterations = 10;
+            
+            raycaster = new THREE.Raycaster();
+
+            const defaultMaterial = new CANNON.Material('default');
+            const defaultContactMaterial = new CANNON.ContactMaterial(defaultMaterial, defaultMaterial, {
+                friction: 0.5,
+                restitution: 0.1
+            });
+            world.addContactMaterial(defaultContactMaterial);
+
+            createPlatform();
+            
+            window.addEventListener('resize', onWindowResize);
+            
+            // Aiming
+            document.addEventListener('mousemove', onInputMove);
+            document.addEventListener('touchmove', onInputMove, { passive: false }); 
+
+            // Interactions
+            canvas.addEventListener('click', onCanvasClick); 
+            canvas.addEventListener('dblclick', onDoubleTap); 
+            canvas.addEventListener('touchend', onTouchEnd);
+            canvas.addEventListener('contextmenu', onContextMenu);
+
+            document.addEventListener('keydown', (e) => {
+                if(e.code === 'Space' && state.isPlaying && state.mode === 'build') placeBlock();
+            });
+
+            requestAnimationFrame(animate);
+
+            generateAssetBar();
+            updateStatsUI();
+
+            document.getElementById('place-btn').onclick = placeBlock;
+            document.getElementById('start-game-btn').onclick = startGame;
+            document.getElementById('show-tutorial-btn').onclick = showTutorial;
+            document.getElementById('restart-btn').onclick = () => location.reload();
+            document.getElementById('camera-reset-btn').onclick = resetCamera;
+            document.getElementById('fullscreen-btn').onclick = toggleFullScreen;
+            document.getElementById('sell-mode-btn').onclick = toggleSellMode;
+            
+            document.getElementById('skip-tutorial-btn').onclick = hideTutorial;
+            document.getElementById('next-tut-btn').onclick = nextTutorialStep;
+            document.getElementById('prev-tut-btn').onclick = prevTutorialStep;
+        }
+
+        function createPlatform() {
+            const geometry = new THREE.BoxGeometry(10, 2, 10);
+            const material = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.y = -1;
+            mesh.receiveShadow = true;
+            mesh.userData.isPlatform = true;
+            scene.add(mesh);
+
+            const shape = new CANNON.Box(new CANNON.Vec3(5, 1, 5));
+            const body = new CANNON.Body({ mass: 0, material: new CANNON.Material() }); 
+            body.addShape(shape);
+            body.position.set(0, -1, 0);
+            world.addBody(body);
+        }
+
+        // --- GAMEPLAY FUNCTIONS ---
+
+        function startGame() {
+            document.getElementById('home-screen').classList.add('hidden');
+            
+            document.getElementById('game-header').classList.remove('hidden');
+            document.getElementById('game-header').classList.add('flex');
+            document.getElementById('stats-panel').classList.remove('hidden');
+            document.getElementById('div-panel').classList.remove('hidden');
+            document.getElementById('game-controls').classList.remove('hidden');
+            
+            state.isPlaying = true;
+            state.mode = 'build';
+            createGhostBlock();
+            startDividendCycle();
+            startMarketCycle();
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {});
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        function toggleSellMode() {
+            const btn = document.getElementById('sell-mode-btn');
+            const btnText = document.getElementById('sell-btn-text');
+
+            if(state.mode === 'build') {
+                state.mode = 'sell';
+                btn.classList.remove('bg-slate-700');
+                btn.classList.add('bg-red-600', 'border-white');
+                btnText.innerHTML = '<i class="fas fa-check mr-2"></i> DONE';
+                
+                document.getElementById('place-btn').classList.add('opacity-50', 'cursor-not-allowed');
+                document.getElementById('place-btn').disabled = true;
+                document.getElementById('asset-drawer').classList.add('opacity-25', 'pointer-events-none');
+                document.getElementById('control-hint').innerText = "Click/Tap a block to SELL it";
+                
+                if(ghostBlock) scene.remove(ghostBlock);
+            } else {
+                state.mode = 'build';
+                btn.classList.add('bg-slate-700');
+                btn.classList.remove('bg-red-600', 'border-white');
+                btnText.innerHTML = '<i class="fas fa-dollar-sign mr-2"></i> SELL';
+
+                document.getElementById('place-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+                document.getElementById('place-btn').disabled = false;
+                document.getElementById('asset-drawer').classList.remove('opacity-25', 'pointer-events-none');
+                document.getElementById('control-hint').innerText = "Double Tap to Place | Right-Click to Sell";
+
+                createGhostBlock();
+            }
+        }
+
+        // --- LOGIC ---
+        function startDividendCycle() {
+            if(dividendInterval) clearInterval(dividendInterval);
+            
+            state.dividendTimer = 10;
+            const timerEl = document.getElementById('dividend-timer');
+            
+            dividendInterval = setInterval(() => {
+                if(!state.isPlaying || state.isGameOver) return;
+                state.dividendTimer--;
+                timerEl.innerText = `Next Div: ${state.dividendTimer}s`;
+                if(state.dividendTimer <= 0) {
+                    payDividends();
+                    state.dividendTimer = 10;
+                }
+            }, 1000);
+        }
+
+        function startMarketCycle() {
+            if(marketInterval) clearInterval(marketInterval);
+            marketInterval = setInterval(() => {
+                if(!state.isPlaying || state.isGameOver) return;
+                const rand = Math.random();
+                let trend = 'neutral';
+                if(rand < 0.33) trend = 'bull';
+                else if (rand > 0.66) trend = 'bear';
+                setMarketTrend(trend);
+            }, 30000);
+            setTimeout(() => setMarketTrend(Math.random() > 0.5 ? 'bull' : 'neutral'), 1000);
+        }
+
+        function setMarketTrend(trend) {
+            state.marketTrend = trend;
+            const el = document.getElementById('market-trend');
+            const icon = document.getElementById('market-trend-icon');
+            el.className = 'font-bold uppercase';
+            
+            if(trend === 'bull') {
+                el.innerText = 'BULL (2x)';
+                el.classList.add('market-bull');
+                icon.innerHTML = '<i class="fas fa-arrow-up text-green-400"></i>';
+                showFloatingText("Market Rally!", window.innerWidth/2, 100);
+            } else if (trend === 'bear') {
+                el.innerText = 'BEAR (0.5x)';
+                el.classList.add('market-bear');
+                icon.innerHTML = '<i class="fas fa-arrow-down text-red-400"></i>';
+                showFloatingText("Market Correction", window.innerWidth/2, 100, true);
+            } else {
+                el.innerText = 'NEUTRAL';
+                el.classList.add('market-neutral');
+                icon.innerHTML = '<i class="fas fa-minus text-slate-400"></i>';
+            }
+        }
+
+        function payDividends() {
+            let activeValue = 0;
+            state.placedBlocks.forEach(b => {
+                if(b.body.position.y > -2) {
+                    const asset = ASSETS.find(a => a.id === b.id);
+                    activeValue += asset.price;
+                }
+            });
+
+            if(activeValue > 0) {
+                let multiplier = 1.0;
+                if(state.marketTrend === 'bull') multiplier = 2.0;
+                if(state.marketTrend === 'bear') multiplier = 0.5;
+                const baseYield = activeValue * 0.05; 
+                const dividend = Math.floor(baseYield * multiplier);
+                state.balance += dividend;
+                updateStatsUI();
+                showFloatingText(`+$${dividend} (Div)`, window.innerWidth/2, window.innerHeight/2 - 100);
+            }
+        }
+
+        // --- INPUT HANDLING ---
+
+        function onInputMove(event) {
+            if (!state.isPlaying || state.isGameOver) return;
+            if(event.type === 'touchmove') event.preventDefault();
+
+            let clientX, clientY;
+            if (event.changedTouches && event.changedTouches.length > 0) {
+                clientX = event.changedTouches[0].clientX;
+                clientY = event.changedTouches[0].clientY;
+            } else {
+                clientX = event.clientX;
+                clientY = event.clientY;
+            }
+
+            mouse.x = (clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+
+            if(state.mode === 'build' && ghostBlock) {
+                let topY = 0;
+                if(state.placedBlocks.length > 0) {
+                     topY = state.placedBlocks[state.placedBlocks.length-1].mesh.position.y + 1; 
+                } else {
+                    topY = 1; 
+                }
+
+                const vector = new THREE.Vector3(mouse.x, mouse.y, 0.5);
+                vector.unproject(camera);
+                const dir = vector.sub(camera.position).normalize();
+                const distance = (topY - camera.position.y) / dir.y;
+                const pos = camera.position.clone().add(dir.multiplyScalar(distance));
+                const clampLimit = 4;
+                pos.x = Math.max(-clampLimit, Math.min(clampLimit, pos.x));
+                pos.z = Math.max(-clampLimit, Math.min(clampLimit, pos.z));
+                pos.y = topY;
+
+                const raycasterDown = new THREE.Raycaster(new THREE.Vector3(pos.x, 100, pos.z), new THREE.Vector3(0, -1, 0));
+                const allMeshes = [...meshes, scene.children.find(c => c.userData.isPlatform)];
+                const intersects = raycasterDown.intersectObjects(allMeshes);
+                
+                if (intersects.length > 0) {
+                    const hit = intersects[0];
+                    const assetHeight = ASSETS[state.currentAssetIdx].size[1];
+                    pos.y = hit.point.y + (assetHeight / 2);
+                }
+                ghostBlock.position.copy(pos);
+            
+            } else if (state.mode === 'sell') {
+                raycaster.setFromCamera(mouse, camera);
+                const blockMeshes = state.placedBlocks.map(b => b.mesh);
+                const intersects = raycaster.intersectObjects(blockMeshes);
+
+                blockMeshes.forEach(m => {
+                    if(m.material.emissive) m.material.emissive.setHex(0x000000);
+                });
+
+                if(intersects.length > 0) {
+                    const hitMesh = intersects[0].object;
+                    hitMesh.material.emissive.setHex(0xff0000);
+                    document.body.style.cursor = 'pointer';
+                } else {
+                    document.body.style.cursor = 'default';
+                }
+            }
+        }
+
+        function onTouchEnd(event) {
+            const currentTime = new Date().getTime();
+            const tapLength = currentTime - lastTapTime;
+            
+            if (tapLength < 400 && tapLength > 0) {
+                // Double tap -> Build/Fullscreen
+                onDoubleTap(event);
+                event.preventDefault(); 
+            } else {
+                // Single tap -> Check for Sell (Mobile often needs help here)
+                if(state.mode === 'sell') {
+                    // Update coords for touch release
+                    if(event.changedTouches.length > 0) {
+                        mouse.x = (event.changedTouches[0].clientX / window.innerWidth) * 2 - 1;
+                        mouse.y = -(event.changedTouches[0].clientY / window.innerHeight) * 2 + 1;
+                    }
+                    attemptSellRaycast();
+                }
+            }
+            lastTapTime = currentTime;
+        }
+
+        function onDoubleTap(event) {
+            if(state.mode === 'build') {
+                toggleFullScreen();
+                placeBlock();
+            }
+        }
+
+        function onContextMenu(event) {
+            if(!state.isPlaying) return;
+            event.preventDefault(); 
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            attemptSellRaycast();
+        }
+
+        function onCanvasClick(event) {
+            if(!state.isPlaying) return;
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            if(state.mode === 'sell') {
+                attemptSellRaycast();
+            } else if (state.mode === 'build') {
+                 // Single click build (Desktop)
+                 placeBlock(); 
+            }
+        }
+
+        function attemptSellRaycast() {
+            raycaster.setFromCamera(mouse, camera);
+            const blockMeshes = state.placedBlocks.map(b => b.mesh);
+            const intersects = raycaster.intersectObjects(blockMeshes);
+
+            if(intersects.length > 0) {
+                const hitMesh = intersects[0].object;
+                sellBlock(hitMesh);
+            }
+        }
+
+        function sellBlock(mesh) {
+            const index = state.placedBlocks.findIndex(b => b.mesh === mesh);
+            if(index === -1) return;
+
+            const block = state.placedBlocks[index];
+            const asset = ASSETS.find(a => a.id === block.id);
+
+            const sellPrice = Math.floor(asset.price * 1.30);
+            const tax = Math.floor(sellPrice * 0.10);
+            const net = sellPrice - tax; 
+
+            state.balance += net;
+            
+            // 1. Remove from Physics World
+            world.removeBody(block.body);
+            
+            // 2. Remove from Visual Scene & Dispose
+            scene.remove(block.mesh);
+            block.mesh.geometry.dispose();
+            block.mesh.material.dispose();
+            
+            // 3. Clean up Global Sync Arrays (Critical)
+            const meshIndex = meshes.indexOf(block.mesh);
+            if(meshIndex > -1) {
+                meshes.splice(meshIndex, 1);
+                physicsBodies.splice(meshIndex, 1);
+            }
+
+            // 4. Remove from State
+            state.placedBlocks.splice(index, 1);
+
+            updateStatsUI();
+            
+            const vector = new THREE.Vector3();
+            // Need valid world matrix, might need update if frame hasn't passed
+            // block.mesh.updateMatrixWorld(); 
+            // Just use physics body position since it was synced
+            vector.copy(block.body.position);
+            vector.project(camera);
+            
+            const x = (vector.x * .5 + .5) * window.innerWidth;
+            const y = (-(vector.y * .5) + .5) * window.innerHeight;
+            
+            showFloatingText(`SOLD! +$${net}`, x, y);
+        }
+
+        // ... floating text ...
+        function showFloatingText(text, x, y, isExpense = false) {
+            const container = document.getElementById('floating-text-container');
+            const el = document.createElement('div');
+            el.className = `floating-text ${isExpense ? 'expense' : ''}`;
+            el.innerText = text;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 1500);
+        }
+
+        function placeBlock() {
+            if (!state.isPlaying || state.isGameOver || state.mode === 'sell') return;
+
+            const asset = ASSETS[state.currentAssetIdx];
+
+            if (state.balance < asset.price) {
+                // UI feedback for no funds
+                const btn = document.getElementById('place-btn');
+                btn.classList.add('bg-red-600');
+                const originalText = btn.innerText;
+                btn.innerText = "NO FUNDS";
+                setTimeout(() => {
+                    btn.classList.remove('bg-red-600');
+                    btn.innerText = originalText;
+                }, 1000);
+                return;
+            }
+
+            state.balance -= asset.price;
+            showFloatingText(`-$${asset.price}`, window.innerWidth/2, window.innerHeight - 100, true);
+
+            const pos = ghostBlock.position.clone();
+            
+            const geometry = new THREE.BoxGeometry(asset.size[0], asset.size[1], asset.size[2]);
+            const material = new THREE.MeshStandardMaterial({ color: asset.color });
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.copy(pos);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            meshes.push(mesh);
+
+            const halfExtents = new CANNON.Vec3(asset.size[0]/2, asset.size[1]/2, asset.size[2]/2);
+            const shape = new CANNON.Box(halfExtents);
+            const body = new CANNON.Body({ mass: 5 }); 
+            body.addShape(shape);
+            body.position.copy(pos);
+            world.addBody(body);
+            physicsBodies.push(body);
+
+            state.placedBlocks.push({
+                type: asset.type,
+                id: asset.id,
+                mesh: mesh,
+                body: body
+            });
+
+            moveCameraUp(pos.y);
+            updateStatsUI();
+            ghostBlock.position.y += asset.size[1]; 
+        }
+
+        // ... UI Generation & Rest of Code ...
+        function generateAssetBar() {
+            const container = document.getElementById('asset-container');
+            container.innerHTML = '';
+            ASSETS.forEach((asset, idx) => {
+                const el = document.createElement('div');
+                el.className = `asset-card flex-shrink-0 w-40 glass-panel rounded-xl p-3 cursor-pointer border border-transparent ${idx === state.currentAssetIdx ? 'active' : ''}`;
+                el.innerHTML = `
+                    <div class="h-2 w-full rounded-full mb-2" style="background: ${asset.color}"></div>
+                    <div class="font-bold text-white text-sm">${asset.name}</div>
+                    <div class="flex justify-between items-center mt-1">
+                        <span class="text-green-400 font-mono text-xs">$${asset.price}</span>
+                        <span class="text-xs text-slate-400">${asset.volatility} Vol</span>
+                    </div>
+                `;
+                el.addEventListener('click', () => selectAsset(idx));
+                container.appendChild(el);
+            });
+        }
+
+        function selectAsset(index) {
+            if(state.mode === 'sell') return; 
+            state.currentAssetIdx = index;
+            generateAssetBar();
+            createGhostBlock();
+            document.getElementById('tip-text').innerText = ASSETS[index].desc;
+        }
+
+        function updateStatsUI() {
+            document.getElementById('score-display').innerText = state.balance.toLocaleString();
+            document.getElementById('stat-count').innerText = state.placedBlocks.length;
+
+            let maxY = 0;
+            state.placedBlocks.forEach(b => {
+                if(b.mesh.position.y > maxY) maxY = b.mesh.position.y;
+            });
+            state.towerHeight = Math.max(0, maxY).toFixed(1);
+            document.getElementById('stat-height').innerText = state.towerHeight + "m";
+
+            const uniqueTypes = new Set(state.placedBlocks.map(b => b.id));
+            const diversity = Math.min(100, Math.round((uniqueTypes.size / ASSETS.length) * 100));
+            document.getElementById('diversity-score').innerText = diversity + '%';
+            document.getElementById('diversity-fill').style.height = diversity + '%';
+
+            let totalRisk = 0;
+            state.placedBlocks.forEach(b => {
+                const asset = ASSETS.find(a => a.id === b.id);
+                if(asset.type === 'extreme') totalRisk += 3;
+                else if(asset.type === 'high') totalRisk += 2;
+                else if(asset.type === 'medium') totalRisk += 1;
+            });
+            const avgRisk = state.placedBlocks.length > 0 ? (totalRisk / state.placedBlocks.length) : 0;
+            
+            const riskBar = document.getElementById('risk-bar');
+            const riskText = document.getElementById('risk-text');
+            const riskPercent = Math.min(100, (avgRisk / 2.5) * 100);
+            riskBar.style.width = riskPercent + '%';
+
+            if(avgRisk < 0.5) { riskText.innerText = "Conservative"; riskText.className = "text-right text-xs mt-1 text-green-400"; }
+            else if (avgRisk < 1.5) { riskText.innerText = "Balanced"; riskText.className = "text-right text-xs mt-1 text-blue-400"; }
+            else { riskText.innerText = "Aggressive"; riskText.className = "text-right text-xs mt-1 text-red-500"; }
+        }
+
+        function createGhostBlock() {
+            if (ghostBlock) scene.remove(ghostBlock);
+            if (state.mode === 'sell') return;
+            
+            const asset = ASSETS[state.currentAssetIdx];
+            const geometry = new THREE.BoxGeometry(asset.size[0], asset.size[1], asset.size[2]);
+            const material = new THREE.MeshStandardMaterial({ 
+                color: asset.color, 
+                transparent: true, 
+                opacity: 0.6
+            });
+            
+            ghostBlock = new THREE.Mesh(geometry, material);
+            scene.add(ghostBlock);
+        }
+
+        function moveCameraUp(targetY) {
+            const idealY = Math.max(15, targetY + 15);
+            state.targetCameraY = idealY;
+        }
+
+        function checkGameOver() {
+            if(state.isGameOver) return;
+            for(let block of state.placedBlocks) {
+                if(block.body.position.y < -2) {
+                    triggerGameOver();
+                    break;
+                }
+            }
+        }
+
+        function triggerGameOver() {
+            state.isGameOver = true;
+            state.isPlaying = false;
+            clearInterval(dividendInterval);
+            clearInterval(marketInterval);
+            
+            let portfolioValue = 0;
+            state.placedBlocks.forEach(b => {
+                const asset = ASSETS.find(a => a.id === b.id);
+                if(b.body.position.y >= -2) portfolioValue += asset.price;
+            });
+
+            document.getElementById('final-score').innerText = "$" + portfolioValue.toLocaleString();
+            document.getElementById('final-blocks').innerText = state.placedBlocks.filter(b => b.body.position.y >= -2).length;
+            document.getElementById('final-height').innerText = state.towerHeight + "m";
+            document.getElementById('final-diversity').innerText = document.getElementById('diversity-score').innerText;
+
+            document.getElementById('results-screen').classList.remove('hidden');
+            if(document.exitFullscreen) document.exitFullscreen().catch(err => {});
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = performance.now() / 1000;
+            if (!lastCallTime) {
+                world.step(timeStep);
+            } else {
+                const dt = time - lastCallTime;
+                world.step(timeStep, dt, 3);
+            }
+            lastCallTime = time;
+
+            for (let i = 0; i < physicsBodies.length; i++) {
+                if(world.bodies.includes(physicsBodies[i])) {
+                     meshes[i].position.copy(physicsBodies[i].position);
+                     meshes[i].quaternion.copy(physicsBodies[i].quaternion);
+                }
+            }
+
+            if (state.targetCameraY) {
+                camera.position.y += (state.targetCameraY - camera.position.y) * 0.05;
+                camera.lookAt(0, camera.position.y - 10, 0);
+            }
+
+            checkGameOver();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function resetCamera() {
+             state.targetCameraY = Math.max(15, state.towerHeight + 15);
+        }
+
+        // TUTORIAL & NAV
+        function showTutorial() {
+            document.getElementById('tutorial-screen').classList.remove('hidden');
+            state.tutorialStep = 1;
+            updateTutorialView();
+        }
+        function hideTutorial() {
+            document.getElementById('tutorial-screen').classList.add('hidden');
+            document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
+        }
+        function nextTutorialStep() {
+            if(state.tutorialStep < 3) {
+                state.tutorialStep++;
+                updateTutorialView();
+            } else {
+                hideTutorial();
+                startGame();
+            }
+        }
+        function prevTutorialStep() {
+            if(state.tutorialStep > 1) {
+                state.tutorialStep--;
+                updateTutorialView();
+            }
+        }
+        function updateTutorialView() {
+            document.querySelectorAll('.tutorial-step').forEach(el => el.classList.add('hidden'));
+            document.querySelector(`.tutorial-step[data-step="${state.tutorialStep}"]`).classList.remove('hidden');
+            
+            const dots = document.querySelectorAll('.step-dot');
+            dots.forEach((dot, idx) => {
+                dot.classList.toggle('bg-blue-500', idx + 1 === state.tutorialStep);
+                dot.classList.toggle('bg-slate-600', idx + 1 !== state.tutorialStep);
+            });
+
+            document.getElementById('prev-tut-btn').disabled = state.tutorialStep === 1;
+            document.getElementById('prev-tut-btn').classList.toggle('opacity-30', state.tutorialStep === 1);
+            document.getElementById('next-tut-btn').innerText = state.tutorialStep === 3 ? "Play" : "Next";
+
+            document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
+
+            if(state.tutorialStep === 2) {
+                const panel = document.getElementById('balance-panel');
+                if(state.isPlaying) panel.classList.add('tutorial-highlight');
+            } 
+            else if (state.tutorialStep === 3) {
+                const btn = document.getElementById('sell-mode-btn');
+                if(state.isPlaying) btn.classList.add('tutorial-highlight');
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
